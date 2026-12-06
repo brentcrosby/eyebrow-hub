@@ -8,7 +8,7 @@
 
 Built by **Haki Stack** · CSC 190/191 Senior Project · California State University, Sacramento
 
-[Synopsis](#synopsis) · [Features](#features) · [Screens](#screens--designs) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Testing](#testing) · [Deployment](#deployment) · [Timeline](#timeline) · [Team](#team)
+[Synopsis](#synopsis) · [Features](#features) · [Screenshots](#screenshots) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Testing](#testing) · [Deployment](#deployment) · [Team](#team)
 
 </div>
 
@@ -16,15 +16,7 @@ Built by **Haki Stack** · CSC 190/191 Senior Project · California State Univer
 
 ## Synopsis
 
-Eyebrow Hub is a small beauty business in Yuba City, CA. This project adds a mobile-friendly website for requesting appointments and a secure admin portal for managing appointments, services, and availability. Customers save their confirmation number and booking phone number to look up a request or cancel an eligible booking online. Phone contact with the salon remains available for other changes and help.
-
-**Project goals:**
-- Give customers a fast, simple way to book online from any device
-- Reduce time spent on phone scheduling and prevent double-booking
-- Give the owner a single dashboard to manage the day's appointments, services, and time blocks
-- Keep it affordable and easy to maintain after handoff to the Product Owner
-
-This repo contains the public-facing site, the admin portal, and the API/database layer — all in one Next.js application.
+Haki Stack built Eyebrow Hub for an eyebrow threading studio in Yuba City, California, to reduce the time staff spend coordinating appointments by phone and help prevent double-booking. Customers can browse services, request an available appointment, and use their confirmation number and phone number to check its status or cancel an eligible booking. Staff use the same application to review requests, schedule walk-ins, update prices, and block time when the salon is closed.
 
 ---
 
@@ -54,45 +46,22 @@ This repo contains the public-facing site, the admin portal, and the API/databas
 - Manually create, edit, reschedule, or cancel appointments (for walk-ins or phone bookings)
 - Block off time for breaks, lunches, vacations, or closures
 - Manage service catalog (add/edit/disable services, update price/duration)
-- Stretch: customer history, daily export, basic reporting
 
 ---
 
-## Screens & Designs
+## Screenshots
 
-### Home / Hero
+### Customer booking lookup
 
-<img src="app/assests/images/prototype-home.png" alt="Eyebrow Hub homepage prototype" width="700"/>
+Customers open **Manage Booking** and enter the confirmation number from their booking request and the phone number they booked with. This lets them check a request without creating an account.
 
-### Services & Booking
+![Manage Booking page with confirmation number and phone number fields](docs/images/customer-booking-lookup.png)
 
-<img src="app/assests/images/prototype-booking.png" alt="Eyebrow Hub services and booking prototype" width="700"/>
+### Staff day schedule
 
-### Admin Dashboard
+Staff can see when each appointment starts and which bookings overlap. In this example, the noon and 12:30 appointments appear side by side, and the red line marks the current time. The screenshot uses seeded demo appointments. [Day schedule walkthrough](docs/DT-463-walkthrough.md)
 
-<img src="app/assests/images/prototype-admin.png" alt="Eyebrow Hub admin dashboard prototype" width="900"/>
-
----
-
-## Service Catalog & Hours (Reference)
-
-These reflect what's shown on the live prototype — final values stay configurable from the admin portal.
-
-| Service | Price |
-|---|---|
-| Brow Consult | Free |
-| Eyebrow | $15 |
-| Eyebrow / Lip | $15 |
-| Chin / Lip | $12 |
-| Cheeks | $7 |
-| Forehead | $7 |
-| Full Face | $30 |
-| Half Face | $25 |
-
-| Day | Hours |
-|---|---|
-| Mon – Sat | 10:00 AM – 8:00 PM |
-| Sun | 11:00 AM – 6:00 PM |
+![Staff day schedule showing appointment times, status colors, and two overlapping bookings](docs/images/dt-463-day-schedule.png)
 
 ---
 
@@ -138,84 +107,46 @@ These reflect what's shown on the live prototype — final values stay configura
 
 ## Getting Started
 
-### Prerequisites
-- Node.js 22 (pinned in `.nvmrc`; `nvm use` picks it up)
-- npm 10 or newer
+### Download and install
 
-### Install
+Install Git, Node.js 22 (the version in `.nvmrc`), and npm 10 or newer. Clone the repository and install the dependencies from its lockfile.
 
 ```bash
-npm install
+git clone https://github.com/brentcrosby/eyebrow-hub.git
+cd eyebrow-hub
+npm ci
+cp .env.example .env.local
 ```
 
-Then copy `.env.example` to `.env.local` at the repo root and fill in the values (see [Database Setup](#database-setup-supabase) below and [docs/staging-checklist.md](docs/staging-checklist.md) for every setting). `.env.local` is gitignored — do not commit it. Check your settings with:
+### Database setup (Supabase)
+
+Edit `.env.local` at the repository root. Set `DATABASE_URL` to your development PostgreSQL connection string. For staff login, supply the Supabase project URL and anonymous key and add the authorized staff account’s Supabase user ID to `ADMIN_USER_IDS`. For local booking and login, set a random `BOOKING_RATE_LIMIT_SECRET` of at least 32 characters and keep `BOOKING_CLIENT_IP_HEADER=x-trusted-client-ip`. [Environment template](.env.example)
+
+Check the settings, generate the Prisma client, and apply the committed migrations to your development database.
 
 ```bash
 npm run preflight
+npx dotenv -e .env.local -- npx prisma generate
+npx dotenv -e .env.local -- npx prisma migrate deploy
 ```
 
-It names any missing or invalid setting without printing values.
+For sample services, stylists, and appointments, use the disposable local database instructions. The demo seed replaces data and is intended only for that database. [Local database and seed instructions](docs/staging-checklist.md)
 
-### Database Setup (Supabase)
+### Run locally
 
-PostgreSQL via Prisma on Supabase.
-
-**Team:** Everyone uses the **same** database password. Get the full `DATABASE_URL` from the **group Discord** — do not commit it; only put it in your local `.env.local`.
-
-If you use the Supabase dashboard instead: **Settings → Database → Connection string** (URI), with the password filled in. Never put real passwords or URLs in the repo or tickets.
-
-**Where to put it:**
-
-At the project root, create `.env.local` (or add to it if it already exists). Set Prisma's URL variable:
+Start Next.js in one terminal and the repository’s trusted-IP proxy in a second terminal, both from the project root. The proxy supplies the client IP used by booking and login rate limits.
 
 ```bash
-DATABASE_URL="postgresql://YOUR_USER:YOUR_PASSWORD@YOUR_HOST:YOUR_PORT/YOUR_DB?YOUR_QUERY_PARAMS"
+# Terminal 1
+npx next dev --hostname 127.0.0.1 --port 3101
 ```
-
-Use the exact string from your Supabase dashboard; the line above is only the shape of the variable — swap in your own values locally.
-
-> **Note:** Prisma's CLI loads `.env` by default, not `.env.local`. Use the `dotenv` helper so commands read `.env.local`:
-> ```bash
-> npx dotenv -e .env.local -- <command>
-> ```
-
-**Run migrations:**
 
 ```bash
-npx dotenv -e .env.local -- npx prisma migrate dev
+# Terminal 2
+node scripts/dt524-local-proxy.mjs
 ```
 
-Follow the prompts to apply pending migrations or create a new named migration when you change `prisma/schema.prisma`. For deployment pipelines (no interactive prompt), use `prisma migrate deploy`.
-
-**Demo data (disposable local databases only):**
-
-The demo seed replaces services and stylists, so it never runs against the shared
-team database. It needs `ALLOW_DEMO_SEED=1` and a `DATABASE_URL` on this computer,
-both given on the command line:
-
-```bash
-ALLOW_DEMO_SEED=1 DATABASE_URL=postgresql://dev:dev@localhost:5432/eyebrow npm run seed
-```
-
-See [docs/staging-checklist.md](docs/staging-checklist.md) for starting a disposable
-local database and the PowerShell version of this command.
-
-### Run Locally
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) for the site and [http://localhost:3000/api/health](http://localhost:3000/api/health) for the health check.
-
-**Booking and admin login** need the request limiter, which needs a trusted client IP. On plain `npm run dev` they return 503 ("temporarily unavailable"). To use them locally:
-
-1. In `.env.local`, set `BOOKING_RATE_LIMIT_SECRET` (32+ random characters) and `BOOKING_CLIENT_IP_HEADER=x-trusted-client-ip` (see `.env.example`).
-2. Terminal 1: `npx next dev -p 3101`
-3. Terminal 2: `node scripts/dt524-local-proxy.mjs`
-4. Open [http://localhost:3100/admin/login](http://localhost:3100/admin/login). Use `localhost`, not `127.0.0.1`, or the page loads but never becomes usable.
-
-Your Supabase account must also be listed in `ADMIN_USER_IDS`.
+Open the site through the proxy to request an appointment, look up an existing booking, or sign in as an approved staff member. [Customer site](http://localhost:3100) · [Manage Booking](http://localhost:3100/manage-booking) · [Staff login](http://localhost:3100/admin/login)
 
 ---
 
@@ -250,107 +181,33 @@ Database commands (with `.env.local` loaded) are documented under [Database Setu
 
 ## Testing
 
-> _Placeholder — to be implemented in CSC 191._
-
-Planned testing strategy:
-
-- **Unit tests** — business logic (booking rules, availability checks, conflict detection) using **Jest** or **Vitest**
-- **Integration tests** — API routes against a test Supabase schema
-- **End-to-end tests** — full booking and admin flows using **Playwright**
-- **CI** — tests run automatically on every PR via **GitHub Actions**
-
-Run commands (once configured):
+From the repository root, run the automated suite and lint checks after installing dependencies.
 
 ```bash
-npm run test          # unit + integration
-npm run test:e2e      # end-to-end
-npm run test:coverage # coverage report
+npm test
+npm run lint
 ```
+
+`npm test` generates the Prisma client and runs Node’s built-in test runner. The suite covers booking rules, availability, cancellation, and staff access. Database and HTTP tests can skip locally when their dedicated databases or proxy are unavailable. The GitHub Actions workflow provisions disposable PostgreSQL databases, applies migrations, builds the app, and runs the suite serially with zero skips required. [Test files](tests) · [PR checks workflow](.github/workflows/pr-checks.yml)
+
+**Manual booking check.** On a local instance with demo data, request an available appointment and save its confirmation number. Open **Manage Booking**, enter that number and the phone number used for the request, and verify the status is pending. Sign in as approved staff, approve the request, and repeat the customer lookup to verify the status change. [Staff guide](docs/sprint09-staff-guide.md)
 
 ---
 
 ## Deployment
 
-> _Placeholder — to be implemented in CSC 191._
+The project uses Vercel for the Next.js application and Supabase for PostgreSQL and staff authentication.
 
-Planned deployment pipeline:
-
-1. **Hosting:** Vercel (frontend + API routes), Supabase (database)
-2. **Environments:** `preview` (per-PR), `staging` (main branch), `production` (release tags)
-3. **Secrets:** managed via Vercel/Supabase environment variables — never committed
-4. **Database migrations:** `prisma migrate deploy` runs on each release
-5. **Monitoring:** Vercel Analytics, Supabase logs, basic uptime ping
-
-Manual production deploy outline:
-
-```bash
-npm run build
-npx dotenv -e .env.production -- npx prisma migrate deploy
-# Vercel handles the rest via Git integration
-```
+1. Import the repository into Vercel as a Next.js project. For staging, select Node.js 22, use `npm ci` as the install command, and enable deployment protection.
+2. Configure the target environment with its own database URL, Supabase settings, approved admin IDs, and rate-limit secret. On Vercel, leave `BOOKING_CLIENT_IP_HEADER` unset so the application uses its Vercel configuration.
+3. With the target database URL loaded in the release shell, run `npx prisma migrate deploy` to apply the committed migrations. Configure the Vercel build command as `npx prisma generate && npm run preflight && npm run build`, then deploy the reviewed revision.
+4. Open `/api/health` on the deployed site, then verify the public booking lookup and staff sign-in using the hosted smoke checks. Follow the data checklist before using the salon’s production records. [Staging and release checklist](docs/staging-checklist.md) · [Production data checklist](docs/DT-593-production-data-checklist.md)
 
 ---
 
 ## Developer Instructions
 
-> _Expanded workflow placeholders — to be finalized in CSC 191._
-
-### Branch Naming
-
-```
-feature/<short-description>   e.g. feature/booking-form
-fix/<short-description>       e.g. fix/home-nav
-docs/<short-description>      e.g. docs/setup
-chore/<short-description>     e.g. chore/upgrade-prisma
-```
-
-### PR Workflow
-
-1. Create a branch off `main`
-2. Make focused commits
-3. Run quality checks before opening a PR:
-   ```bash
-   npm run lint
-   npm run format
-   npm run test   # once tests exist
-   ```
-4. Open a PR against `main`, link the JIRA ticket, request a review from at least one teammate
-5. Squash-merge after approval
-
-### Code Style
-
-- TypeScript strict mode
-- ESLint + Prettier enforced via CI
-- Components: PascalCase; utilities: camelCase
-- Co-locate component styles with the component
-
-### Environment & Secrets
-
-- Never commit `.env.local`, real connection strings, or passwords
-- Use placeholders in documentation only
-- `GET /api/health` returns `{ "status": "ok" }` — use this to verify a deploy is up
-
----
-
-## Timeline
-
-Timeline for **CSC 191 (Spring 2026)** based on user stories in the JIRA backlog. Sprints are two weeks each.
-
-| Sprint | Dates | Key Milestones |
-|---|---|---|
-| **Sprint 0** | Jan 26 – Feb 22 | Repo skeleton, Supabase + Prisma setup, design system, charter signed, initial wireframes |
-| **Sprint 1** | Feb 23 – Mar 8 | Public site shell — hero, services, contact, policies sections; responsive layout |
-| **Sprint 2** | Mar 9 – Mar 22 | Service catalog data model + admin CRUD for services; public services section reads from DB |
-| **Sprint 3** | Mar 30 – Apr 12 | Customer booking flow MVP — service selection, calendar, slot picker, contact form, confirmation |
-| **Sprint 4** | Apr 13 – Apr 26 | Booking rules engine — buffer time, lead time, advance window; double-booking prevention |
-| **Sprint 5** | Aug 24 – Sep 6 | Admin auth + schedule day view; manual appointment creation |
-| **Sprint 6** | Sep 7 – Sep 20 | Edit/reschedule/cancel appointments; block off time for breaks and closures |
-| **Sprint 7** | Sep 21 – Oct 4 | Original notification milestone deferred from launch; customers use confirmation-number and phone lookup |
-| **Sprint 8** | Oct 5 – Oct 18 | Cancellation flow (customer-side) + cancellation rules; no-show tracking |
-| **Sprint 9** | Oct 19 – Nov 1 | E2E test suite, accessibility pass, polish, stretch features (history view, daily export) |
-| **Sprint 10** | Nov 1 – Nov 14 | Production deploy, owner training, documentation handoff, final demo prep |
-
-> Milestone scope is driven by user stories and estimates in the JIRA backlog and will be refined sprint-by-sprint with the Product Owner.
+Create a focused branch from `main`, run the tests and lint checks, and open a pull request against `main`. Link the Jira ticket and request a teammate’s review. Keep credentials in local or provider-managed environment settings.
 
 ---
 
@@ -376,5 +233,5 @@ Timeline for **CSC 191 (Spring 2026)** based on user stories in the JIRA backlog
 ## Notes
 
 - Do not commit `.env.local`, real connection strings, or passwords. Use placeholders in documentation only.
-- `GET /api/health` returns `{ "status": "ok" }`.
+- `GET /api/health` returns `{ "status": "ok", "db": "connected" }` when the database responds.
 - This project is academic and developed under the CSC 190/191 senior project sequence; see the project charter in `docs/` for full terms.
